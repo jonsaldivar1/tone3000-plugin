@@ -54,6 +54,7 @@ target_sources(DspTests PRIVATE
     # Compiled straight from the plugin tree so the tests exercise the real
     # processor, not a copy. GUI sources are excluded; HEADLESS=1 below
     # compiles the processor exactly like the headless plugin build.
+    ../t3kj/src/AppData.cpp
     ../t3kj/src/AutoOffset.cpp
     ../t3kj/src/BlockEq.cpp
     ../t3kj/src/BlockSpectrum.cpp
