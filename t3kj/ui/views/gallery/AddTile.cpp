@@ -58,14 +58,14 @@ void AddTile::paint(juce::Graphics& g) {
     const float run = size / 2.0f - icon / 2.0f + gallery::plusCircleInset(icon) -
                       gallery::kAddTileBorderWidth;
     const float y = box.getCentreY() - gallery::kLineWidth / 2;
-    g.setColour(theme::kWhite);
+    g.setColour(theme::kWire);
     if (routing_ == Routing::left || routing_ == Routing::both)
       g.fillRect(juce::Rectangle<float>(gallery::kAddTileBorderWidth, y, run, gallery::kLineWidth));
     if (routing_ == Routing::right || routing_ == Routing::both)
       g.fillRect(juce::Rectangle<float>(box.getRight() - gallery::kAddTileBorderWidth - run, y, run,
                                         gallery::kLineWidth));
   }
-  Icons::draw(g, Icon::PlusCircle, box.withSizeKeepingCentre(icon, icon), theme::kWhite,
+  Icons::draw(g, Icon::PlusCircle, box.withSizeKeepingCentre(icon, icon), theme::kWire,
               /*strokeWidth=*/1.0f);
 }
 

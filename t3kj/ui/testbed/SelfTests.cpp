@@ -6301,6 +6301,9 @@ struct KeyboardPathsTests : juce::UnitTest {
           if (!live.key(juce::KeyPress::tabKey)) break;
           LiveScenario::pump(10);
           reached = dynamic_cast<RadioOption*>(LiveScenario::focused());
+          // T3KJ: the Skin radio group comes first; Tab on past it.
+          if (reached != nullptr && reached->getTitle() != "A2-Lite" && reached->getTitle() != "A2-Full")
+            reached = nullptr;
         }
         expect(reached != nullptr, "Tab reaches an A2 size option");
         if (reached != nullptr) {

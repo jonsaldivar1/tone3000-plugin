@@ -149,6 +149,8 @@ void ToneTile::resized() {
 }
 
 void ToneTile::paint(juce::Graphics& g) {
+  // Fork (T3KJ): a skin change re-shapes the corners of tiles already built.
+  if (image_.cornerRadius() != gallery::kTileCorner) image_.setCornerRadius(gallery::kTileCorner);
   paint::fill(g, getLocalBounds().toFloat(), gallery::kTileCorner, theme::kSurface);
   if (dropArmed()) {
     const float s = gallery::kFileDropGlyphSize;

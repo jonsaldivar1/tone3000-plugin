@@ -63,6 +63,7 @@ class PluginRoot : public juce::Component,
                    private ConnectionGate::Listener,
                    private UpdateCheck::Listener,
                    private ToneSession::Listener,
+                   private UiPrefs::Listener,  // Fork (T3KJ): skin changes
                    private Backend::Listener,
                    private juce::ComponentListener {
 public:
@@ -119,6 +120,9 @@ public:
   std::unique_ptr<juce::ComponentTraverser> createKeyboardFocusTraverser() override;
 
 private:
+  // Fork (T3KJ): a skin change re-tints and repaints the whole editor.
+  void prefChanged(const juce::String& key) override;
+
   enum class BannerPhase { hidden, waiting, shown };
 
   void hintChanged() override;
@@ -190,6 +194,8 @@ private:
   // A sign-in started here and not yet announced as landed.
   bool announceSignIn_ = false;
   Services& services_;
+  // Fork (T3KJ): the saved skin, applied before any view below is built.
+  bool skinApplied_;
   PluginHeader header_;
   HintBar hintBar_;
   MainScreen main_;  // meters + chain gallery

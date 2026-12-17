@@ -465,7 +465,7 @@ void ToneBrowser::rebuildBody() {
 }
 
 // Layout
-void ToneBrowser::paint(juce::Graphics& g) { g.fillAll(theme::kBlack); }
+void ToneBrowser::paint(juce::Graphics& g) { g.fillAll(theme::kBackground); }
 
 void ToneBrowser::resized() {
   // Design space: the ← row, and the box the body fills under it.

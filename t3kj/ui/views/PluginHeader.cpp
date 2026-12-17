@@ -1,8 +1,11 @@
 #include "PluginHeader.h"
 
+#include "core/ForkManual.h"
+
 #include "core/Brand.h"
 #include "core/CustomIcons.h"
 #include "core/Design.h"
+#include "core/ForkLogo.h"
 #include "core/Help.h"
 #include "core/Paint.h"
 #include "core/Theme.h"
@@ -16,18 +19,20 @@ constexpr int kGroupGap = 40;  // between header items
 constexpr int kPairGap = 16;   // tight pairs (undo/redo)
 constexpr int kLogoWidth = 160;
 constexpr int kLogoHeight = 24;  // 160 * 32 / 210, rounded like the browser
+constexpr int kForkLogoHeight = 44;  // Fork (T3KJ): ForkLogo
 }  // namespace
 
 // The wordmark links to tone3000.com.
 class PluginHeader::LogoLink : public Clickable {
 public:
   LogoLink() : Clickable({}) {
-    setTitle("TONE3000");  // tone3000.com, to a screen reader
+    setTitle("T3KJ (TONE3000)");  // tone3000.com, to a screen reader
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
     onClick = [] { juce::URL("https://www.tone3000.com").launchInDefaultBrowser(); };
   }
   void paintButton(juce::Graphics& g, bool, bool) override {
-    Brand::drawLogo(g, getLocalBounds().toFloat());
+    // Fork (T3KJ): the TOAN grid wordmark instead of the stock logo.
+    fork_logo::draw(g, getLocalBounds().toFloat());
   }
 };
 
@@ -65,6 +70,7 @@ PluginHeader::PluginHeader(Services& services)
   account_.onOpenSettings = [this] {
     if (onOpenSettings) onOpenSettings();
   };
+  account_.onOpenManual = [] { fork_manual::open(); };  // Fork (T3KJ)
   account_.onLogin = [this] {
     if (onLogin) onLogin();
   };
@@ -120,7 +126,7 @@ void PluginHeader::chainChanged(const ChainState& state) {
 }
 
 void PluginHeader::paint(juce::Graphics& g) {
-  g.fillAll(theme::kBlack);
+  g.fillAll(theme::kBackground);
   paint::hairlineH(g, 0, static_cast<float>(getWidth()), static_cast<float>(getHeight() - 1),
                    theme::kBorder);
 }
@@ -137,7 +143,10 @@ void PluginHeader::resized() {
     return c.getX();
   };
 
-  logo_->setBounds(area.getX(), cy - kLogoHeight / 2, kLogoWidth, kLogoHeight);
+  // Fork (T3KJ): the TOAN grid needs the header's height to stay legible.
+  const int logoH = kForkLogoHeight;
+  logo_->setBounds(area.getX(), cy - logoH / 2,
+                   static_cast<int>(std::ceil(fork_logo::widthFor(static_cast<float>(logoH)))), logoH);
   tools_.setBounds(getLocalBounds());  // placed in header coordinates, then fitted
 
   // Right group, laid out from the right edge: account · undo/redo · tuner ·

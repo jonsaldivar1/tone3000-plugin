@@ -1,5 +1,7 @@
 #include "PluginSettingsPage.h"
 
+#include "core/Skin.h"
+
 #include "InlineChrome.h"
 #include "core/Fonts.h"
 #include "core/Paint.h"
@@ -92,6 +94,14 @@ PluginSettingsPage::PluginSettingsPage(Services& services)
       showPitch_("Show Pitch Shift",
                  "Transpose your instrument up or down without retuning or use a MIDI expression pedal for "
                  "whammy-style effects."),
+      skin_("Skin", "The look of the whole plugin. Your sound, presets and settings don't change."),
+      skinStock_("Stock", "The TONE3000 look: black, yellow and white"),
+      skinZenith_("Zenith", "Deep indigo and gold, sacred geometry and a starfield"),
+      skinTidal_("Tidal", "Dark teal and violet, a 7-against-4 polyrhythm over waveforms"),
+      skinInferno_("Inferno", "Photo: a wall of skulls lit red"),
+      skinIronwave_("Ironwave", "Photo: cold steel ribs, ice blue"),
+      skinHologram_("Hologram", "Photo: holographic foil, orange and cyan"),
+      skinGilded_("Gilded", "Photo: a gold skull bust on black"),
       namSize_("NAM A2 Size",
                "Default size for new NAM blocks. Existing blocks keep their own, so presets load as saved."),
       lite_("A2-Lite", "Sounds great and uses less CPU"),
@@ -160,6 +170,15 @@ PluginSettingsPage::PluginSettingsPage(Services& services)
   showPitch_.onChange = [this](bool on) { services_.prefs.setBool(UiPrefs::kShowPitchControl, on); };
   add(display_, showGate_);
   add(display_, showPitch_);
+
+  // Fork (T3KJ): Skin.
+  skin_.setInlineLabel();
+  skin_.content().setGap(form::kControlGap);
+  for (auto [option, id] : skinOptions()) {
+    skin_.content().add(*option);
+    option->onSelect = [this, id = id] { services_.prefs.set(skin::kPrefKey, skin::toString(id)); };
+  }
+  add(display_, skin_);
 
   // NAM A2 Size.
   namSize_.setInlineLabel();
@@ -270,7 +289,8 @@ PluginSettingsPage::~PluginSettingsPage() {
 
 void PluginSettingsPage::prefChanged(const juce::String& key) {
   if (key == UiPrefs::kShowHints || key == UiPrefs::kShowGateControl || key == UiPrefs::kShowPitchControl ||
-      key == UiPrefs::kShowBlockSizeControl || key == UiPrefs::kShowBlockNormalizeControl)
+      key == UiPrefs::kShowBlockSizeControl || key == UiPrefs::kShowBlockNormalizeControl ||
+      key == skin::kPrefKey)
     syncPrefs();
 }
 
@@ -278,6 +298,8 @@ void PluginSettingsPage::syncPrefs() {
   infoBar_.setValue(services_.hints.enabled());
   showGate_.setValue(services_.prefs.getBool(UiPrefs::kShowGateControl, true));
   showPitch_.setValue(services_.prefs.getBool(UiPrefs::kShowPitchControl, false));
+  const auto skinId = skin::fromString(services_.prefs.get(skin::kPrefKey));
+  for (auto [option, id] : skinOptions()) option->setSelected(skinId == id);
   const bool size = services_.prefs.getBool(UiPrefs::kShowBlockSizeControl, false);
   blockSize_.setValue(size);
   blockSize_.setExpanded(size);

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>T3KJ Manual</title>
+<!-- Source of t3kj/manual/T3KJ-Manual.pdf. Screenshots come from the UI testbed (UiTestbed --capture main-meters-hot chrome-hush-deck chrome-preset-browse settings-plugin), halved to JPEG; print to PDF (Letter, backgrounds on), e.g. google-chrome --headless --print-to-pdf. -->
+<style>
+@font-face { font-family: "Anton"; src: url("../../ui/assets/Anton-Regular.ttf"); }
+@page { size: Letter; margin: 0.55in 0.6in 0.6in; }
+:root { --ink:#15130f; --muted:#5d584f; --rule:#e2ddd2; --accent:#e8b400; --soft:#fff8dc; --panel:#f6f3ec; --dark:#141414; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: Inter, "DejaVu Sans", sans-serif; color: var(--ink); font-size: 9.8pt; line-height: 1.4; }
+h1, h2, h3 { font-family: Anton, Inter, sans-serif; font-weight: 400; letter-spacing: .01em; margin: 0; }
+h1 { font-size: 54pt; line-height: .95; }
+h2 { font-size: 24pt; margin: 0 0 6pt; padding-top: 2pt; }
+h3 { font-size: 14pt; margin: 14pt 0 4pt; }
+h2 .n { color: var(--accent); margin-right: 8pt; }
+p { margin: 0 0 7pt; }
+.page { page-break-after: always; }
+.page:last-child { page-break-after: auto; }
+.cover { height: 9.6in; display: flex; flex-direction: column; }
+.cover .word span { color: var(--accent); }
+.cover .sub { font-size: 14pt; color: var(--muted); margin: 10pt 0 22pt; }
+.shot { width: 100%; border-radius: 6pt; display: block; }
+.figure { position: relative; margin: 6pt 0 10pt; }
+.badge { position: absolute; width: 20pt; height: 20pt; margin: -10pt 0 0 -10pt; border-radius: 50%; background: var(--accent); color: #111;
+  font: 700 10pt Inter, sans-serif; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2pt #fff; }
+.legend { columns: 2; column-gap: 22pt; font-size: 9.6pt; }
+.legend div { break-inside: avoid; margin-bottom: 4pt; }
+.legend b.k { display: inline-flex; width: 15pt; height: 15pt; border-radius: 50%; background: var(--accent); color: #111; font-size: 8pt;
+  align-items: center; justify-content: center; margin-right: 5pt; }
+ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 4pt 0 8pt; }
+ol.steps > li { counter-increment: s; position: relative; padding: 0 0 6pt 26pt; }
+ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: -1pt; width: 18pt; height: 18pt; border-radius: 50%;
+  background: var(--ink); color: #fff; font: 700 9pt Inter, sans-serif; display: flex; align-items: center; justify-content: center; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16pt; align-items: start; }
+.side { display: grid; grid-template-columns: 1.85in 1fr; gap: 16pt; align-items: start; }
+.tip { background: var(--soft); border-left: 3pt solid var(--accent); padding: 7pt 10pt; margin: 8pt 0; border-radius: 0 4pt 4pt 0; font-size: 9.6pt; }
+.note { background: var(--panel); padding: 7pt 10pt; margin: 8pt 0; border-radius: 4pt; font-size: 9.4pt; color: #3b3832; }
+table { border-collapse: collapse; width: 100%; font-size: 9.4pt; margin: 4pt 0 8pt; }
+th, td { text-align: left; padding: 4pt 6pt; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 700; font-size: 8.6pt; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.k { font-weight: 700; letter-spacing: .04em; }
+.cap { font-size: 8.8pt; color: var(--muted); margin-top: 3pt; }
+svg { display: block; width: 100%; height: auto; }
+.toc { font-size: 10.5pt; line-height: 1.65; margin-top: auto; }
+.toc span { color: var(--accent); font-weight: 700; margin-right: 8pt; }
+code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.8pt; background: var(--panel); padding: 0 3pt; border-radius: 2pt; }
+.small { font-size: 9pt; color: var(--muted); }
+ol.steps>li{min-height:20pt}
+.cover .word span{color:var(--accent)}
+.shot.s{width:60%}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12pt;align-items:start}
+</style>
+</head><body>
+
+<section class="page cover">
+  <div style="display:flex;align-items:center;gap:18pt"><img src="icon.png" style="width:78pt;height:78pt"><h1 class="word">T3K<span>J</span></h1></div>
+  <div class="sub">Manual for T3KJ 0.0.14: Hush, presets with the Quad Cortex, the faceplate, skins.</div>
+  <img class="shot" src="main-meters-hot.jpg" alt="T3KJ" style="width:82%">
+  <p class="cap">T3KJ is Jon's build of the free, open-source TONE3000 plugin: NAM captures and IRs in a signal chain, rebuilt on TONE3000 0.0.14 with Hush built in, seven skins and its own name.</p>
+  <div class="toc">
+    <div><span>1</span>Start here</div>
+    <div><span>2</span>Hush</div>
+    <div><span>3</span>Presets and the Quad Cortex</div>
+    <div><span>4</span>The faceplate and stereo</div>
+    <div><span>5</span>Settings, skins, and where things live</div>
+    <div><span>6</span>Troubleshooting</div>
+  </div>
+</section>
+
+<section class="page">
+  <h2><span class="n">1</span>Start here</h2>
+  <ol class="steps">
+    <li>Run <span class="k">T3KJ-v0.0.14-windows-x64.exe</span> (standalone, VST3, CLAP). It installs next to the official TONE3000. Windows may warn: <i>More info → Run anyway</i>.</li>
+    <li><b>REAPER:</b> <i>Options → Preferences → Plug-ins → VST → Re-scan</i>, then add <b>T3KJ</b> to the guitar track.</li>
+    <li>Click <b>+</b> in the chain to load a tone, or drop a <code>.nam</code> / <code>.wav</code> file or folder on it.</li>
+  </ol>
+  <div class="tip"><b>Hover anything.</b> The bar at the bottom explains each control. Right-click opens advanced decks and menus.</div>
+  <h3>What T3KJ adds</h3>
+  <table>
+    <tr><th style="width:24%">Feature</th><th>What it does</th></tr>
+    <tr><td class="k">Hush</td><td>Zero-latency DI de-noiser, before the gate (section 2).</td></tr>
+    <tr><td class="k">Skins</td><td>Seven looks, same sound (section 5).</td></tr>
+    <tr><td class="k">Manual</td><td>☰ → Manual opens this PDF.</td></tr>
+    <tr><td class="k">Own identity</td><td>Installs as T3KJ, so it never replaces the official plugin.</td></tr>
+  </table>
+  <h3>New from TONE3000 0.0.14</h3>
+  <p>Gapless preset switching, a faster engine for A2 captures, branch and merge routing in stereo, search by audio, and tone previews in the browser.</p>
+  <div class="note"><b>Removed for now:</b> scenes, footswitches, My Gear, the split strip, block labels, tone notes and cover art. Use presets instead of scenes (section 3). Older T3KJ presets should still load; any scenes in them are ignored.</div>
+  <div class="note">Updates from TONE3000 are no longer pulled in nightly. They're merged by hand when one is worth it.</div>
+</section>
+
+<section class="page">
+  <h2><span class="n">2</span>Hush</h2>
+  <p>Hush cuts pickup hiss and buzz between and under notes, without adding latency. It watches 8 bands (200 Hz to 10 kHz): a band with your note in it stays open, a band with only noise is turned down. Below 200 Hz nothing changes. It runs after Input and before the Gate.</p>
+  <img class="shot" src="hush-deck-crop.jpg" alt="Hush on the faceplate with its deck open">
+  <p class="cap">The Hush knob and power on the faceplate; right-click it for the deck.</p>
+  <h3>Set it up once</h3>
+  <ol class="steps">
+    <li>Turn Hush on (power button next to the knob).</li>
+    <li>Right-click the Hush knob. Mute the strings with your hand, guitar volume up as you play.</li>
+    <li>Click <b>LEARN</b>. It counts to 100% over 2 seconds and sets each band's noise floor.</li>
+  </ol>
+  <table>
+    <tr><th style="width:24%">Control</th><th>What it does</th></tr>
+    <tr><td class="k">Hush (knob)</td><td>How far noisy bands are turned down, 0 to 100%. Default 60%.</td></tr>
+    <tr><td class="k">Power</td><td>On / off. Off is a perfect bypass.</td></tr>
+    <tr><td class="k">Sensitivity</td><td>How far over the noise floor a band must be to stay open, 0 to 24 dB. Higher cuts more.</td></tr>
+    <tr><td class="k">Release</td><td>How fast bands close after a note, 10 to 500 ms. Longer keeps natural tails.</td></tr>
+    <tr><td class="k">LEARN</td><td>Measures your rig's noise floor. Re-learn if you change guitar, pickups or input level.</td></tr>
+  </table>
+  <div class="tip">Hush is part of your rig, not your tone: it saves with the REAPER project, not with presets. Alt-click the knob resets Hush and its deck. All four controls can be MIDI-mapped in Settings.</div>
+</section>
+
+<section class="page">
+  <h2><span class="n">3</span>Presets and the Quad Cortex</h2>
+  <p>A preset is the whole chain (blocks, models, settings, captures embedded) plus the faceplate. Switching is <b>gapless</b>: the new rig builds in the background while the old one keeps playing.</p>
+  <img class="shot s" src="chrome-preset-browse.jpg" alt="Preset browser">
+  <table>
+    <tr><th style="width:24%">To</th><th>Do this</th></tr>
+    <tr><td class="k">Save</td><td>Disk icon, type a name. The same name overwrites.</td></tr>
+    <tr><td class="k">Browse, rename, delete</td><td>Click the preset name.</td></tr>
+    <tr><td class="k">Reorder</td><td>Drag in the browser. MIDI follows the order.</td></tr>
+    <tr><td class="k">See PC numbers</td><td>Turn on <b>MIDI PC</b> in the browser.</td></tr>
+  </table>
+  <h3>Switch from the Quad Cortex</h3>
+  <ol class="steps">
+    <li>QC on USB to the PC. Standalone: ☰ → Settings, tick the Quad Cortex under MIDI inputs. In REAPER, enable it as a MIDI input and route it to the track.</li>
+    <li>On the QC, open a preset's MIDI Out and add a <b>Program Change</b>. Save the QC preset.</li>
+    <li>Match numbers: <b>PC 0 loads the first preset</b> in T3KJ's list, PC 1 the second, and so on. Check with MIDI PC in the browser.</li>
+  </ol>
+  <div class="tip">No mapping needed for presets. For knobs and power buttons, use ☰ → Settings → MIDI Mapping: choose a control, then move the QC switch or pedal.</div>
+</section>
+
+<section class="page">
+  <h2><span class="n">4</span>The faceplate and stereo</h2>
+  <table>
+    <tr><th style="width:24%">Control</th><th>What it does</th></tr>
+    <tr><td class="k">Input</td><td>Level into the chain, ±24 dB. A stereo input adds a mode menu.</td></tr>
+    <tr><td class="k">Hush</td><td>The de-noiser (section 2).</td></tr>
+    <tr><td class="k">Gate</td><td>Threshold and power. Right-click: Release, Hold, Range.</td></tr>
+    <tr><td class="k">Pitch Shift</td><td>±24 semitones before the amp. Hidden until Settings → Show Pitch Shift. Adds latency while on.</td></tr>
+    <tr><td class="k">Bass / Mid / Treble</td><td>Global tone stack after the chain, with power.</td></tr>
+    <tr><td class="k">Spread / Align</td><td>Mono: wide double-tracked stereo. Stereo: delays one chain to line them up.</td></tr>
+    <tr><td class="k">Output</td><td>Master level, ±24 dB.</td></tr>
+  </table>
+  <h3>Stereo</h3>
+  <p>The header switch gives a Left and a Right chain. <b>Branch</b> splits one chain into two after a block (one amp into two cabs); <b>merge</b> joins them again ahead of a shared block. Pan, Solo, polarity, Balance and Auto Balance sit with the chains.</p>
+</section>
+
+<section class="page">
+  <h2><span class="n">5</span>Settings, skins, and where things live</h2>
+  <img class="shot s" src="settings-plugin.jpg" alt="Settings with the Skin picker">
+  <table>
+    <tr><th style="width:24%">Setting</th><th>What it does</th></tr>
+    <tr><td class="k">Skin</td><td>Stock, Zenith, Tidal, Inferno, Ironwave, Hologram, Gilded. Look only.</td></tr>
+    <tr><td class="k">Show Gate / Pitch Shift</td><td>Which effects the faceplate shows. Hush always shows.</td></tr>
+    <tr><td class="k">NAM A2 Size</td><td>A2-Lite (less CPU) or A2-Full (most accurate) for new blocks.</td></tr>
+    <tr><td class="k">Oversampling</td><td>2× to 8× for smoother high gain. More CPU, no latency.</td></tr>
+    <tr><td class="k">Multi-Core</td><td>Spreads the chains across cores.</td></tr>
+  </table>
+  <p class="small"><b>Where things live:</b> presets and settings in <code>%APPDATA%\TONE3000</code> (shared with the official plugin); this manual in <code>C:\Program Files\T3KJ\docs</code>. Tuner: the fork icon in the header.</p>
+
+  <h2 style="margin-top:16pt"><span class="n">6</span>Troubleshooting</h2>
+  <table>
+    <tr><th style="width:30%">Problem</th><th>Try this</th></tr>
+    <tr><td class="k">REAPER doesn't list T3KJ</td><td>Re-scan VST3.</td></tr>
+    <tr><td class="k">The QC loads the wrong preset</td><td>PC 0 is the first preset. Turn on MIDI PC in the browser to see each number.</td></tr>
+    <tr><td class="k">Hush eats note tails</td><td>Lower Sensitivity or the Hush knob, or lengthen Release. Re-LEARN with the volume where you play.</td></tr>
+    <tr><td class="k">Still noisy</td><td>LEARN with strings muted, then raise Sensitivity. The Gate handles hum below 200 Hz.</td></tr>
+    <tr><td class="k">Crackles / high CPU</td><td>Bigger buffer, A2-Lite, oversampling off, Multi-Core on.</td></tr>
+    <tr><td class="k">Anything else</td><td>Settings → Diagnostics → Copy Logs, and paste them to Claude.</td></tr>
+  </table>
+</section>
+
+</body></html>

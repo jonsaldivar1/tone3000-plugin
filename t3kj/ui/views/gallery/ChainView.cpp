@@ -7,6 +7,7 @@
 #include "core/Fonts.h"
 #include "core/Help.h"
 #include "core/Paint.h"
+#include "core/Skin.h"
 #include "core/Theme.h"
 #include "widgets/Popover.h"
 
@@ -63,7 +64,7 @@ public:
       g.fillRect(juce::Rectangle<float>(static_cast<float>(std::min(a, b)), y - w / 2,
                                         static_cast<float>(std::abs(b - a)), w));
     };
-    g.setColour(theme::kWhite);
+    g.setColour(theme::kWire);
     for (const auto* point : points) {
       if (point == nullptr || !point->x) continue;
       const int x = *point->x;
@@ -381,7 +382,8 @@ void ChainView::paint(juce::Graphics& g) {
 
 // Fade the lanes out under the gutters as they scroll.
 void ChainView::paintOverChildren(juce::Graphics& g) {
-  paint::edgeFades(g, scroller_->getBounds().toFloat(), gallery::kEdgeFadeWidth, juce::Colours::black);
+  if (skin::hasBackdrop()) return;  // Fork (T3KJ): keep the skin's art whole
+  paint::edgeFades(g, scroller_->getBounds().toFloat(), gallery::kEdgeFadeWidth, theme::kBackground);
 }
 
 // Sorting: pointer + keyboard

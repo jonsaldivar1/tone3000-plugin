@@ -25,7 +25,7 @@
 #include "RtWorkerPool.h"
 #include "MidiMapper.h"
 #include "NoiseGate.h"
-#include "Hush.h"
+#include "../../shared/Hush.h"  // T3KJ: shared with dJONt, Parabola and Hush
 #include "PitchShift.h"
 #include "ImageGains.h"
 #include "Spread.h"

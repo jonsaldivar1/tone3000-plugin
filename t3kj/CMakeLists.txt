@@ -514,8 +514,6 @@ target_include_directories(${PROJECT_NAME}
         ${CMAKE_CURRENT_SOURCE_DIR}/NeuralAmpModelerCore/Dependencies/nlohmann
         ${CMAKE_CURRENT_SOURCE_DIR}/AudioDSPTools
         ${CMAKE_CURRENT_SOURCE_DIR}/AudioDSPTools/dsp/ResamplingContainer/Dependencies
-        # T3KJ: Hush, the de-noiser shared with dJONt, Parabola and Hush.
-        ${CMAKE_CURRENT_SOURCE_DIR}/../shared
 )
 
 # The define also gates the is_a2_shape declaration, which the plugin uses to

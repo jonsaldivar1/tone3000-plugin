@@ -133,6 +133,11 @@ const std::map<juce::String, Drive>& drives() {
          clickByHelp(root, "Gate:", /*right=*/true);
          wait(200);
        }},
+      {"chrome-hush-deck",
+       [](PluginRoot& root, MockBackend&) {
+         clickByHelp(root, "Hush:", /*right=*/true);
+         wait(200);
+       }},
       {"chrome-pitch-deck",
        [](PluginRoot& root, MockBackend&) {
          clickByHelp(root, "Pitch Shift:", /*right=*/true);

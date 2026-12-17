@@ -342,7 +342,7 @@ void GalleryLane::paint(juce::Graphics& g) {
     const juce::Rectangle<float> r(x0, cy - gallery::kLineWidth / 2, x1 - x0, gallery::kLineWidth);
     if (r.intersects(clip)) g.fillRect(r);
   };
-  g.setColour(theme::kWhite);
+  g.setColour(theme::kWire);
   for (int i = 0; i < count; ++i) {
     const float cx = gallery::tileX(i, tile_) + tile_ / 2.0f;
     const auto rail = railAt(i);
@@ -352,7 +352,7 @@ void GalleryLane::paint(juce::Graphics& g) {
       line(cx + reach, static_cast<float>(getWidth()));
     const auto circle = juce::Rectangle<float>(icon, icon).withCentre({cx, cy});
     if (circle.intersects(clip))
-      Icons::draw(g, Icon::PlusCircle, circle, theme::kWhite, /*strokeWidth=*/1.0f);
+      Icons::draw(g, Icon::PlusCircle, circle, theme::kWire, /*strokeWidth=*/1.0f);
   }
 }
 

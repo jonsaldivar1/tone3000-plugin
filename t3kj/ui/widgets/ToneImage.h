@@ -26,6 +26,7 @@ public:
                int glyphSize = 0);
   // Clip to rounded corners (the tile's overflow: hidden face).
   void setCornerRadius(float radius);
+  float cornerRadius() const { return corner_; }  // Fork (T3KJ): skins re-shape tiles
   // Inset energy glow composited over the art (screen blend).
   void setGlow(const Glow& glow);
 

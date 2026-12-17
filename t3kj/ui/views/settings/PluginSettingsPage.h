@@ -11,6 +11,7 @@
 
 #include "AccountSection.h"
 #include "MidiMapSection.h"
+#include "core/Skin.h"
 #include "core/DelayedCall.h"
 #include "services/ParamBinding.h"
 #include "services/Services.h"
@@ -59,6 +60,14 @@ private:
   // View-only toggles for the faceplate's gate / pitch groups; the
   // Faceplate shows a powered effect regardless.
   ToggleRow showGate_, showPitch_;
+  // Fork (T3KJ): the skin (core/Skin.h), machine-wide.
+  FieldRow skin_;
+  RadioOption skinStock_, skinZenith_, skinTidal_, skinInferno_, skinIronwave_, skinHologram_, skinGilded_;
+  std::vector<std::pair<RadioOption*, skin::Id>> skinOptions() {
+    return {{&skinStock_, skin::Id::stock},       {&skinZenith_, skin::Id::zenith},     {&skinTidal_, skin::Id::tidal},
+            {&skinInferno_, skin::Id::inferno},   {&skinIronwave_, skin::Id::ironwave}, {&skinHologram_, skin::Id::hologram},
+            {&skinGilded_, skin::Id::gilded}};
+  }
   FieldRow namSize_;
   RadioOption lite_, full_;
   ToggleRow blockSize_;
