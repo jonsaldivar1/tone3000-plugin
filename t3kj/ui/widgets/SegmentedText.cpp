@@ -15,6 +15,7 @@ constexpr int kCellPadX = 4;
 class SegmentedText::Segment : public Clickable {
 public:
   Segment(const Cell& cell, const Style& style) : Clickable(cell.label), cell_(cell), style_(style) {
+    setToggleable(true);
     setHelpText(cell.help);
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
   }
@@ -43,8 +44,8 @@ private:
 };
 
 SegmentedText::Style SegmentedText::armed() {
-  return {theme::kAccent, theme::kBlack, juce::Colours::transparentBlack, theme::kMuted, 12, std::nullopt,
-          theme::kIconBoxSize, /*accentOn=*/true};
+  return {theme::kBrandYellow, theme::kBlack, juce::Colours::transparentBlack, theme::kMuted, 12, std::nullopt,
+          theme::kIconBoxSize};
 }
 
 SegmentedText::Style SegmentedText::selection() {
@@ -71,6 +72,7 @@ void SegmentedText::setOn(int index, bool on) {
   auto& cell = *cells_[static_cast<size_t>(index)];
   if (cell.on == on) return;
   cell.on = on;
+  cell.setToggleState(on, juce::dontSendNotification);
   cell.repaint();
 }
 
@@ -97,7 +99,7 @@ void SegmentedText::paint(juce::Graphics& g) {
   clip.addRoundedRectangle(box, theme::kIconBoxRadius);
   g.reduceClipRegion(clip);
   for (auto& cell : cells_) {
-    g.setColour(cell->on ? (style_.accentOn ? theme::kAccent : style_.onBg) : style_.offBg);
+    g.setColour(cell->on ? style_.onBg : style_.offBg);
     g.fillRect(cell->getBounds());
   }
 }

@@ -18,10 +18,9 @@ constexpr int kMenuGap = 8;  // top: calc(100% + 8)
 // Menu
 AccountMenu::Menu::Menu() {
   addAndMakeVisible(settings);
-  addAndMakeVisible(manual);
   addChildComponent(login);
   addChildComponent(logout);
-  setSize(kMenuMinWidth, kBorder * 2 + kMenuPad * 2 + MenuRow::kHeight * 3);
+  setSize(kMenuMinWidth, kBorder * 2 + kMenuPad * 2 + MenuRow::kHeight * 2);
 }
 
 void AccountMenu::Menu::paint(juce::Graphics& g) {
@@ -33,7 +32,6 @@ void AccountMenu::Menu::paint(juce::Graphics& g) {
 void AccountMenu::Menu::resized() {
   auto area = contentBounds().reduced(kMenuPad);
   settings.setBounds(area.removeFromTop(MenuRow::kHeight));
-  manual.setBounds(area.removeFromTop(MenuRow::kHeight));
   const auto second = area.removeFromTop(MenuRow::kHeight);
   login.setBounds(second);
   logout.setBounds(second);
@@ -56,10 +54,6 @@ AccountMenu::AccountMenu() : Clickable({}) {
     menu_.close();
     if (onOpenSettings) onOpenSettings();
   };
-  menu_.manual.onClick = [this] {
-    menu_.close();
-    if (onOpenManual) onOpenManual();
-  };
   menu_.login.onClick = [this] {
     menu_.close();
     if (onLogin) onLogin();
@@ -74,8 +68,21 @@ AccountMenu::AccountMenu() : Clickable({}) {
 AccountMenu::~AccountMenu() { menu_.close(); }
 
 void AccountMenu::setAuthenticated(bool authenticated) {
+  authenticated_ = authenticated;
   menu_.login.setVisible(!authenticated);
   menu_.logout.setVisible(authenticated);
+  updateDescription();
+}
+
+void AccountMenu::setDisplayName(const juce::String& name) {
+  displayName_ = name;
+  updateDescription();
+}
+
+void AccountMenu::updateDescription() {
+  setDescription(!authenticated_ ? juce::String("Signed out")
+                 : displayName_.isNotEmpty() ? "Signed in as " + displayName_
+                                             : juce::String("Signed in"));
 }
 
 void AccountMenu::openMenu() { menu_.open(*this, Popover::Align::right, kMenuGap); }

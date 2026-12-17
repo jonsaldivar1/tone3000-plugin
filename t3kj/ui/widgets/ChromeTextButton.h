@@ -19,6 +19,11 @@ public:
   ChromeTextButton(juce::String label, help::Key help);
 
   void setArmed(bool armed);
+  // T3KJ: swap the caption in place (Hush's LEARN shows its progress).
+  void setLabel(juce::String label) {
+    label_ = std::move(label);
+    repaint();
+  }
   void setOpen(bool open);
   bool isArmed() const { return armed_; }
   bool isOpen() const { return open_; }

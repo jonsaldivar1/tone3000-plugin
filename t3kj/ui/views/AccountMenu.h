@@ -1,6 +1,6 @@
 // Account pill for the header (port of AccountMenu.tsx): hamburger + avatar
-// in a bordered rounded-full button opening a dark dropdown with Settings,
-// Manual (fork) and Login/Logout.
+// in a bordered rounded-full button opening a dark dropdown with Settings
+// and Login/Logout.
 #pragma once
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -23,10 +23,13 @@ public:
   ~AccountMenu() override;
 
   void setAuthenticated(bool authenticated);
+  // The signed-in user's name, for screen readers: the button's
+  // description reads "Signed in as <name>" (or "Signed in" / "Signed out").
+  void setDisplayName(const juce::String& name);
   void setAvatar(ImageLoader& images, const juce::String& url) { avatar_.setImage(images, url); }
   void openMenu();
 
-  std::function<void()> onOpenSettings, onOpenManual, onLogin, onLogout;
+  std::function<void()> onOpenSettings, onLogin, onLogout;
 
   void paintButton(juce::Graphics& g, bool highlighted, bool down) override;
   void resized() override;
@@ -38,13 +41,16 @@ private:
     void paint(juce::Graphics& g) override;
     void resized() override;
     MenuRow settings{"Settings", Icon::Settings};
-    MenuRow manual{"Manual", Icon::File};  // Fork (T3KJ)
     MenuRow login{"Login", Icon::LogIn};
     MenuRow logout{"Logout", Icon::LogOut};
   };
 
+  void updateDescription();
+
   Avatar avatar_;
   Menu menu_;
+  bool authenticated_ = false;
+  juce::String displayName_;
 };
 
 }  // namespace t3k::ui

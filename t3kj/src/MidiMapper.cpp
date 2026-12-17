@@ -76,16 +76,6 @@ void MidiMapper::processMidi(const juce::MidiBuffer& midi) {
 }
 
 void MidiMapper::applyEvent(Mapping& mapping, const juce::MidiMessage& msg) {
-  // Fork (T3KJ): a scene control picks by value (CC 0-7 = A-H; a note picks
-  // by its number mod 8). Values past 7 are ignored rather than guessed at.
-  if (mapping.kind == Kind::scene) {
-    const int index = msg.isController() ? msg.getControllerValue() : msg.getNoteNumber() % 8;
-    if (index >= 0 && index < 8) {
-      pendingScene.store(index);
-      triggerAsyncUpdate();
-    }
-    return;
-  }
   if (mapping.toggle) {
     // Note-ons always fire. For CCs, detect a *press*: any value ≥ 64, or a
     // value < 64 that doesn't follow a ≥ 64 one from this control. A
@@ -115,18 +105,16 @@ void MidiMapper::applyEvent(Mapping& mapping, const juce::MidiMessage& msg) {
         pendingStereoToggles.fetch_add(1);
         triggerAsyncUpdate();
         return;
+      case Kind::tuner:
+        pendingTunerToggles.fetch_add(1);
+        triggerAsyncUpdate();
+        return;
       case Kind::presetStep:
         // Preset loads are heavyweight message-thread work; the signed sum
         // nets rapid prev/next stomps to the right landing spot.
         pendingPresetSteps.fetch_add(mapping.presetDelta);
         triggerAsyncUpdate();
         return;
-      case Kind::footswitch:  // Fork (T3KJ)
-        pendingFootswitchToggles.fetch_xor(1 << mapping.footswitch);
-        triggerAsyncUpdate();
-        return;
-      case Kind::scene:
-        return;  // handled above
       case Kind::parameter: {
         auto& param = *mapping.param;
         param.setValueNotifyingHost(param.getValue() < 0.5f ? 1.0f : 0.0f);
@@ -226,18 +214,16 @@ MidiMapper::Mapping MidiMapper::makeMapping(const juce::String& targetId, Source
   const int presetDelta = targetId == kPresetNextTarget   ? 1
                           : targetId == kPresetPrevTarget ? -1
                                                           : 0;
-  const int footswitch = footswitchIndexFor(targetId);
   const Kind kind = presetDelta != 0          ? Kind::presetStep
                     : targetId == kStereoTarget ? Kind::stereoMode
+                    : targetId == kTunerTarget  ? Kind::tuner
                     : block.index >= 0          ? Kind::blockPower
-                    : targetId == kSceneTarget  ? Kind::scene
-                    : footswitch >= 0           ? Kind::footswitch
                                                 : Kind::parameter;
   auto* param = kind == Kind::parameter ? parameters.getParameter(targetId) : nullptr;
   jassert(kind != Kind::parameter || param != nullptr);  // callers validate the id first
-  const bool toggle = (kind != Kind::parameter && kind != Kind::scene) || source == Source::note ||
+  const bool toggle = kind != Kind::parameter || source == Source::note ||
                       (param != nullptr && param->isBoolean());
-  return {targetId, kind, param, block.index, block.right, presetDelta, footswitch, source, number, toggle};
+  return {targetId, kind, param, block.index, block.right, presetDelta, source, number, toggle};
 }
 
 void MidiMapper::notifyChanged() {
@@ -278,16 +264,11 @@ void MidiMapper::handleAsyncUpdate() {
   if (pendingStereoToggles.exchange(0) % 2 != 0 && onStereoToggle)
     onStereoToggle();
 
+  if (pendingTunerToggles.exchange(0) % 2 != 0 && onTunerToggle)
+    onTunerToggle();
+
   if (const int steps = pendingPresetSteps.exchange(0); steps != 0 && onPresetStep)
     onPresetStep(steps);
-
-  // Fork (T3KJ): scenes and footswitches.
-  if (const int scene = pendingScene.exchange(-1); scene >= 0 && onSceneSelect)
-    onSceneSelect(scene);
-  auto footswitches = pendingFootswitchToggles.exchange(0);
-  for (int index = 0; footswitches != 0; ++index, footswitches >>= 1)
-    if ((footswitches & 1) != 0 && onFootswitchToggle)
-      onFootswitchToggle(index);
 
   // 3. Tell the UI, but only when the map/learn state actually moved;
   //    performance events alone shouldn't cause settings re-pulls.
@@ -322,10 +303,7 @@ void MidiMapper::restoreFromValueTree(const juce::ValueTree& tree) {
     for (const auto& child : tree) {
       if (!child.hasType("Mapping"))
         continue;
-      auto targetId = child.getProperty("targetId").toString();
-      // Fork (T3KJ): the first build's footswitches E-H are now 1-4.
-      if (const int fs = footswitchIndexFor(targetId); fs >= 0)
-        targetId = "tk3jFootswitch" + juce::String(fs + 1);
+      const auto targetId = child.getProperty("targetId").toString();
       if (!isValidTarget(targetId))
         continue;  // unknown/renamed target in an old project: drop it
       restored.push_back(makeMapping(targetId,

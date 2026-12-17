@@ -11,9 +11,8 @@ const std::vector<MappableTarget>& mappableTargets() {
         // programmed with CC / note buttons instead of program changes.
         {"presetPrevious", "Previous Preset", "Presets", K::trigger},
         {"presetNext", "Next Preset", "Presets", K::trigger},
-        // Fork (T3KJ): scenes (the CC value picks: 0-3 = A-D) and the
-        // footswitches blocks are put on from their tile menu (added below).
-        {"tk3jScene", "Scene (value 0-7 = A-H)", "Scenes", K::continuous},
+        // Virtual: opens / closes the tuner screen.
+        {"tuner", "Tuner", "Global", K::toggle},
         {"inputLevel", "Input Gain", "Global", K::continuous},
         {"outputLevel", "Output Level", "Global", K::continuous},
         {"outputBalance", "Output Balance", "Global", K::continuous},
@@ -28,20 +27,11 @@ const std::vector<MappableTarget>& mappableTargets() {
         {"pitchSemitones", "Pitch", "Pitch Shift", K::continuous},
         {"pitchStep", "Pitch Step", "Pitch Shift", K::toggle},
         {"pitchTonality", "Pitch Tonality", "Pitch Shift", K::continuous},
+        {"pitchMix", "Pitch Mix", "Pitch Shift", K::continuous},
         {"toneEqEnabled", "Tone Stack Power", "Tone Stack", K::toggle},
         {"toneBass", "Bass", "Tone Stack", K::continuous},
         {"toneMid", "Mid", "Tone Stack", K::continuous},
         {"toneTreble", "Treble", "Tone Stack", K::continuous},
-        // Fork (T3KJ): the split channel strip's lane 2 controls.
-        {"tk3jSplitStrip", "Split Strip (lane 2 own controls)", "Lane 2 Strip", K::toggle},
-        {"inputLevel2", "Lane 2 Input Gain", "Lane 2 Strip", K::continuous},
-        {"gateEnabled2", "Lane 2 Gate Power", "Lane 2 Strip", K::toggle},
-        {"gateThreshold2", "Lane 2 Gate Threshold", "Lane 2 Strip", K::continuous},
-        {"toneEqEnabled2", "Lane 2 Tone Stack Power", "Lane 2 Strip", K::toggle},
-        {"toneBass2", "Lane 2 Bass", "Lane 2 Strip", K::continuous},
-        {"toneMid2", "Lane 2 Mid", "Lane 2 Strip", K::continuous},
-        {"toneTreble2", "Lane 2 Treble", "Lane 2 Strip", K::continuous},
-        {"outputLevel2", "Lane 2 Output Level", "Lane 2 Strip", K::continuous},
         {"spreadEnabled", "Spread Power", "Spread", K::toggle},
         {"spreadOffset", "Spread Offset", "Spread", K::continuous},
         {"spreadWobble", "Spread Wobble", "Spread", K::continuous},
@@ -66,12 +56,6 @@ const std::vector<MappableTarget>& mappableTargets() {
         {"chainInvertLeft", "Invert L", "Stereo", K::toggle},
         {"chainInvertRight", "Invert R", "Stereo", K::toggle},
     };
-    // Fork (T3KJ): footswitches 1-8, right after the scene target.
-    {
-      auto at = t.begin() + 3;  // presetPrevious, presetNext, tk3jScene
-      for (int i = 8; i >= 1; --i)
-        at = t.insert(at, {"tk3jFootswitch" + juce::String(i), "Footswitch " + juce::String(i), "Scenes", K::toggle});
-    }
     for (int i = 1; i <= kBlockPowerTargets; ++i)
       t.push_back({"block" + juce::String(i) + "Power", "Block " + juce::String(i) + " Power", "Chain", K::toggle});
     for (int i = 1; i <= kBlockPowerTargets; ++i)
@@ -111,7 +95,6 @@ juce::String sourceLabel(const MidiMapping& mapping) {
 juce::String behaviorLabel(const MidiMapping& mapping) {
   const auto* target = targetById(mapping.targetId);
   const auto kind = target != nullptr ? std::optional(target->kind) : std::nullopt;
-  if (mapping.targetId == "tk3jScene") return "Picks scene";  // Fork (T3KJ)
   if (kind == TargetKind::trigger) return "Trigger";
   if (kind == TargetKind::toggle || mapping.source == MidiSource::note) return "Toggle";
   return "Absolute";

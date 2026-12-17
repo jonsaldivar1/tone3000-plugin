@@ -15,14 +15,13 @@
 #include "LocalFiles.h"
 #include "MeterStore.h"
 #include "MidiMapStore.h"
-#include "MyGear.h"
-#include "ToneArt.h"
-#include "ToneNotes.h"
 #include "ModelLoads.h"
 #include "Pointer.h"
 #include "PresetStore.h"
 #include "Toast.h"
 #include "T3kConfig.h"
+#include "ToneAudition.h"
+#include "ToneIdentity.h"
 #include "ToneLoadFlow.h"
 #include "ToneSession.h"
 #include "UiClock.h"
@@ -63,11 +62,11 @@ public:
         autoBalance(b, toast, AutoMeasure::Kind::balance),
         autoAlign(b, toast, AutoMeasure::Kind::align),
         localFiles(chain, toast),
-        myGear(p),
-        toneNotes(p),
         modelLoads(chain, t),
+        identity(chain, t),
         connection(t),
-        loadFlow(chain, connection, t),
+        audition(chain, t, toast),
+        loadFlow(chain, connection, t, audition, browser),
         updates(t, prefs, b.pluginVersion(), updateNotice) {}
 
   Backend& backend;
@@ -88,11 +87,10 @@ public:
   ImageLoader images;
   BrowserState browser;
   LocalFiles localFiles;
-  MyGear myGear;  // Fork (T3KJ): local tones offered before the search
-  ToneArt toneArt;  // Fork (T3KJ): custom art for local tones
-  ToneNotes toneNotes;  // Fork (T3KJ): gear/product labels, creator, notes
   ModelLoads modelLoads;
+  ToneIdentity identity;
   ConnectionGate connection;
+  ToneAudition audition;
   ToneLoadFlow loadFlow;
   UpdateCheck updates;
   Zoom zoom;

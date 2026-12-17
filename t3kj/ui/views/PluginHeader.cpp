@@ -1,11 +1,8 @@
 #include "PluginHeader.h"
 
-#include "core/ForkManual.h"
-
 #include "core/Brand.h"
 #include "core/CustomIcons.h"
 #include "core/Design.h"
-#include "core/ForkLogo.h"
 #include "core/Help.h"
 #include "core/Paint.h"
 #include "core/Theme.h"
@@ -19,20 +16,18 @@ constexpr int kGroupGap = 40;  // between header items
 constexpr int kPairGap = 16;   // tight pairs (undo/redo)
 constexpr int kLogoWidth = 160;
 constexpr int kLogoHeight = 24;  // 160 * 32 / 210, rounded like the browser
-constexpr int kForkLogoHeight = 44;  // Fork (T3KJ): ForkLogo
 }  // namespace
 
 // The wordmark links to tone3000.com.
 class PluginHeader::LogoLink : public Clickable {
 public:
   LogoLink() : Clickable({}) {
-    setTitle("T3KJ (TONE3000)");  // tone3000.com, to a screen reader
+    setTitle("TONE3000");  // tone3000.com, to a screen reader
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
     onClick = [] { juce::URL("https://www.tone3000.com").launchInDefaultBrowser(); };
   }
   void paintButton(juce::Graphics& g, bool, bool) override {
-    // Fork (T3KJ): the TOAN grid wordmark instead of the stock logo.
-    fork_logo::draw(g, getLocalBounds().toFloat());
+    Brand::drawLogo(g, getLocalBounds().toFloat());
   }
 };
 
@@ -47,14 +42,14 @@ PluginHeader::PluginHeader(Services& services)
   stereo_.onToggle = [this](bool stereo) {
     if (onStereoToggle) onStereoToggle(stereo);
   };
-  addAndMakeVisible(stereo_);
+  tools_.addAndMakeVisible(stereo_);
 
   tuner_.setHelpText(help::text(help::Key::tuner));
   tuner_.setFillWhenActive(true);
   tuner_.onClick = [this] {
     if (onToggleTuner) onToggleTuner(!tunerShown_);
   };
-  addAndMakeVisible(tuner_);
+  tools_.addAndMakeVisible(tuner_);
 
   undo_.setHelpText(help::text(help::Key::undo));
   undo_.onClick = [this] {
@@ -64,20 +59,28 @@ PluginHeader::PluginHeader(Services& services)
   redo_.onClick = [this] {
     if (onRedo) onRedo();
   };
-  addAndMakeVisible(undo_);
-  addAndMakeVisible(redo_);
+  tools_.addAndMakeVisible(undo_);
+  tools_.addAndMakeVisible(redo_);
 
   account_.onOpenSettings = [this] {
     if (onOpenSettings) onOpenSettings();
   };
-  account_.onOpenManual = [] { fork_manual::open(); };  // Fork (T3KJ)
   account_.onLogin = [this] {
     if (onLogin) onLogin();
   };
   account_.onLogout = [this] {
     if (onLogout) onLogout();
   };
-  addAndMakeVisible(account_);
+  tools_.addAndMakeVisible(account_);
+  addAndMakeVisible(tools_);
+
+  // Left to right, as the bar reads (JUCE would sort by top edge first).
+  logo_->setExplicitFocusOrder(1);
+  presetBar_.setExplicitFocusOrder(2);
+  tools_.setExplicitFocusOrder(3);
+  int order = 1;
+  for (juce::Component* c : std::initializer_list<juce::Component*>{&stereo_, &tuner_, &undo_, &redo_, &account_})
+    c->setExplicitFocusOrder(order++);
 
   services_.chain.addListener(this);
   services_.session.addListener(this);
@@ -96,6 +99,7 @@ void PluginHeader::sessionChanged() {
   const auto& session = services_.session;
   account_.setAuthenticated(session.authenticated());
   const auto user = session.user();
+  account_.setDisplayName(user ? user->name() : juce::String());
   const auto url = user ? user->avatarUrl : juce::String();
   if (url == avatarUrl_ && (url.isNotEmpty() || !session.authenticated())) return;
   avatarUrl_ = url;
@@ -116,7 +120,7 @@ void PluginHeader::chainChanged(const ChainState& state) {
 }
 
 void PluginHeader::paint(juce::Graphics& g) {
-  g.fillAll(theme::kBackground);
+  g.fillAll(theme::kBlack);
   paint::hairlineH(g, 0, static_cast<float>(getWidth()), static_cast<float>(getHeight() - 1),
                    theme::kBorder);
 }
@@ -133,10 +137,8 @@ void PluginHeader::resized() {
     return c.getX();
   };
 
-  // Fork (T3KJ): the TOAN grid needs the header's height to stay legible.
-  const int logoH = kForkLogoHeight;
-  logo_->setBounds(area.getX(), cy - logoH / 2,
-                   static_cast<int>(std::ceil(fork_logo::widthFor(static_cast<float>(logoH)))), logoH);
+  logo_->setBounds(area.getX(), cy - kLogoHeight / 2, kLogoWidth, kLogoHeight);
+  tools_.setBounds(getLocalBounds());  // placed in header coordinates, then fitted
 
   // Right group, laid out from the right edge: account · undo/redo · tuner ·
   // stereo · presets, 40px apart (16px inside the undo/redo pair).
@@ -145,6 +147,7 @@ void PluginHeader::resized() {
   x = place(undo_, x) - kGroupGap;
   x = place(tuner_, x) - kGroupGap;
   x = place(stereo_, x) - kGroupGap;
+  tools_.fitToChildren();
   place(presetBar_, x);
 }
 

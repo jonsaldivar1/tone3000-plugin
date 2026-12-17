@@ -22,6 +22,7 @@
 #include <memory>
 
 #include "GateGroup.h"
+#include "HushGroup.h"
 #include "PitchGroup.h"
 #include "StereoImageGroup.h"
 #include "core/Design.h"
@@ -29,6 +30,7 @@
 #include "widgets/ChromeIconButton.h"
 #include "widgets/DimGroup.h"
 #include "widgets/ParamControls.h"
+#include "widgets/AccessibleGroup.h"
 
 namespace t3k::ui {
 
@@ -37,6 +39,7 @@ class Faceplate : public juce::Component,
                   private AutoMeasure::Listener,
                   private UiPrefs::Listener {
 public:
+  std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override { return a11y::groupHandler(*this); }
   static constexpr int kHeight = design::kPlateHeight;
 
   explicit Faceplate(Services& services);
@@ -44,21 +47,17 @@ public:
 
   void paint(juce::Graphics& g) override;
   void resized() override;
+  void focusOfChildComponentChanged(FocusChangeType) override;
 
 private:
   class InputModeButton;
-  class LaneSwitch;  // Fork (T3KJ): Shared | 1 | 2 split channel strip
 
   void chainChanged(const ChainState&) override { syncFlags(); }
   void autoMeasureChanged() override;
   void prefChanged(const juce::String& key) override;
   void syncFlags();
-  // Fork (T3KJ): split channel strip. `lane` 0 = Shared (stock strip for
-  // both lanes), 1 / 2 = split, editing that lane's strip.
-  void pickLane(int lane);
-  // First split of a rig: lane 2 starts as a copy of lane 1 (only while all
-  // of lane 2's controls still sit at their defaults).
-  void seedLane2FromLane1();
+  // Show / hide an effect group; a change re-spreads the plate.
+  void showEffect(juce::Component& group, bool show);
 
   Services& services_;
 
@@ -67,6 +66,7 @@ private:
 
   // Effects cluster: each group shows while its view setting is on or its
   // power is (the bindings watch the power switches for the latter).
+  HushGroup hush_;  // T3KJ: the DI de-noiser, always on the plate, ahead of the gate
   GateGroup gate_;
   PitchGroup pitch_;
   ParamBinding gateEnabled_, pitchEnabled_;
@@ -84,22 +84,15 @@ private:
   ChromeIconButton autoBalance_;
   ParamKnob balance_, output_;
 
+  // Screen-reader groups for the peers that have no parent of their own
+  // (gate, pitch and the image features are groups themselves). Laid out at
+  // the plate's origin, then fitted to their children (resized()).
+  a11y::AccessibleGroup inputSection_{"Input", true};
+  a11y::AccessibleGroup toneSection_{"Tone stack", true};
+  a11y::AccessibleGroup outputSection_{"Output", true};
+
   // Mono-mode spread makes the balance trim audible on a stereo rig.
   ParamBinding spreadEnabled_;
-
-  // Fork (T3KJ): split channel strip. Lane 2's own set sits exactly where
-  // the stock set does; the plate shows one set at a time.
-  std::unique_ptr<LaneSwitch> laneSwitch_;
-  ParamBinding splitStrip_;
-  int editLane_ = 0;  // 0 = lane 1, 1 = lane 2 (while split)
-  ParamKnob input2_;
-  GateGroup gate2_;
-  ParamBinding gateEnabled2_;
-  DimGroup toneDim2_;
-  ParamKnob bass2_, middle2_, treble2_;
-  ParamPowerButton tonePower2_;
-  ParamKnob output2_;
-  bool showGate_ = false, showPitch_ = false;
 };
 
 }  // namespace t3k::ui

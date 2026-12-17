@@ -83,9 +83,30 @@ inline const KnobScale& gateHoldMs() {
   return s;
 }
 // Depth of the closed gate as positive attenuation, so clockwise gates
-// harder (80 dB is the full mute the gate shipped with).
+// harder (80 dB is effectively silence, and the default).
 inline const KnobScale& gateRangeDb() {
   static const KnobScale s = linear(20, 80, "dB", 0);
+  return s;
+}
+
+// T3KJ Hush. These mirror the APVTS ranges in Processor.cpp: Strength
+// 0-100 %, Sensitivity 0-24 dB (both linear), Release 10-500 ms skewed so
+// 100 ms sits at the centre (NormalisableRange::setSkewForCentre).
+inline const KnobScale& hushStrength() {
+  static const KnobScale s = linear(0, 100, "%", 0);
+  return s;
+}
+inline const KnobScale& hushSensitivityDb() {
+  static const KnobScale s = linear(0, 24, "dB", 1);
+  return s;
+}
+inline const KnobScale& hushReleaseMs() {
+  static const KnobScale s = [] {
+    juce::NormalisableRange<double> r(10.0, 500.0);
+    r.setSkewForCentre(100.0);
+    return make([r](double n) { return r.convertFrom0to1(juce::jlimit(0.0, 1.0, n)); },
+                [r](double d) { return r.convertTo0to1(juce::jlimit(10.0, 500.0, d)); }, "ms", 0);
+  }();
   return s;
 }
 

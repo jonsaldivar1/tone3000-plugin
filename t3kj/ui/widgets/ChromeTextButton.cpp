@@ -18,6 +18,7 @@ ChromeTextButton::ChromeTextButton(juce::String label, help::Key help)
 }
 
 void ChromeTextButton::setArmed(bool armed) {
+  if (isToggleable()) setToggleState(armed, juce::dontSendNotification);
   if (armed_ == armed) return;
   armed_ = armed;
   repaint();
@@ -35,7 +36,7 @@ void ChromeTextButton::paintButton(juce::Graphics& g, bool, bool) {
   juce::Colour fg = theme::kMuted;
   if (open_ || armed_) {
     fg = theme::kBlack;
-    paint::fill(g, box, theme::kIconBoxRadius, (open_ ? theme::kWhite : theme::kAccent).withMultipliedAlpha(alpha));
+    paint::fill(g, box, theme::kIconBoxRadius, (open_ ? theme::kWhite : theme::kBrandYellow).withMultipliedAlpha(alpha));
   } else {
     paint::border(g, box, theme::kIconBoxRadius, theme::kBorder.withMultipliedAlpha(alpha));
   }

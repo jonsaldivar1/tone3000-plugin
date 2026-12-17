@@ -4,7 +4,7 @@
 // Loads .nam models (and .wav IRs, convolved directly) and prints the
 // latency / polarity each analyzer measures, plus how long each step took.
 //
-//   ./t3kj/docs/model-latency/build.sh
+//   ./plugin/docs/model-latency/build.sh
 //   build/nam_latency_tool [options] file.nam [file2.nam ... ir.wav ...]
 //
 // Options:

@@ -14,19 +14,22 @@
 
 #include "block/BlockDetail.h"
 #include "gallery/ChainView.h"
-#include "gallery/SceneBar.h"
 #include "services/Services.h"
+#include "widgets/AccessibleGroup.h"
 
 namespace t3k::ui {
 
-class ChainScreen : public juce::Component, private UiPrefs::Listener {
+class ChainScreen : public juce::Component {
 public:
+  std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override { return a11y::ignoredHandler(*this); }
   explicit ChainScreen(Services& services);
   ~ChainScreen() override;
 
   // Launch the Select flow (add at an insert slot, or swap a tone block).
   std::function<void(ChainSide side, const std::string& targetBlockId)> onSelectTone;
 
+  // Escape's Back: the open card's back arrow. False with no card open.
+  bool back();
   // Preset load / reset: close the detail view and rewind the gallery.
   void returnToGallery();
 
@@ -38,17 +41,12 @@ public:
   void resized() override;
 
 private:
-  void prefChanged(const juce::String& key) override;  // Fork (T3KJ): scene bar toggle
-  // Fork (T3KJ): the bar shows on the gallery only; the block card needs the
-  // full height for its knobs and model picker.
-  void updateSceneBar();
   void openDetail(const std::string& blockId);
   void closeDetail();
 
   Services& services_;
   ChainView gallery_;
   std::unique_ptr<BlockDetail> detail_;
-  SceneBar scenes_;  // Fork (T3KJ)
 };
 
 }  // namespace t3k::ui

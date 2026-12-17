@@ -1,10 +1,9 @@
 cmake_minimum_required(VERSION 3.22.1)
 
-# Minimum macOS version; see the comment in the root CMakeLists.txt. Repeated
-# here (before project()) so a standalone configure of this directory gets the
-# same floor instead of the build host's macOS version.
-# See the comment in the root CMakeLists.txt: iOS needs an iOS version here,
-# not the macOS floor. Repeated for a standalone configure of this directory.
+# Minimum OS version; see the comment in the root CMakeLists.txt (iOS needs
+# an iOS version here, not the macOS floor). Repeated here (before project())
+# so a standalone configure of this directory gets the same floor instead of
+# the build host's OS version.
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     set(T3K_IOS TRUE)
 endif()
@@ -17,7 +16,7 @@ elseif(NOT DEFINED CMAKE_OSX_DEPLOYMENT_TARGET OR CMAKE_OSX_DEPLOYMENT_TARGET ST
     set(CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "Minimum macOS version" FORCE)
 endif()
 
-# Required by JUCE (Change these to project specs)
+# Required by JUCE
 set(PLUGIN_NAME "TONE3000")            # Name of the plugin (used in the UI)
 set(PLUGIN_CODE T3K0)                # Unique 4-letter code for the plugin
 
@@ -39,9 +38,12 @@ if(T3K_FORK_EDITION)
 endif()
 
 # Version comes from the repo-root VERSION file (single source of truth).
-# Read here too so this directory still configures standalone.
-file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../VERSION" T3K_VERSION)
-string(STRIP "${T3K_VERSION}" T3K_VERSION)
+# Read here too so this directory still configures standalone. The file may
+# carry a pre-release stage (0.0.14-beta): T3K_VERSION_FULL is the whole
+# string, T3K_VERSION its numeric part (see the root CMakeLists.txt).
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../VERSION" T3K_VERSION_FULL)
+string(STRIP "${T3K_VERSION_FULL}" T3K_VERSION_FULL)
+string(REGEX REPLACE "-.*$" "" T3K_VERSION "${T3K_VERSION_FULL}")
 # Only when configured standalone. As a subdirectory the root CMakeLists
 # already registers VERSION as a configure dependency; registering it
 # again (via ../VERSION) makes Ninja reject the duplicate output path.
@@ -98,35 +100,36 @@ else()
     add_compile_definitions(HEADLESS=1)
 endif()
 
-# NeuralAmpModelerCore's own CMakeLists only knows Darwin, Linux and Windows
-# and hard-fails with "Unrecognized Platform!" on anything else, iOS included.
-# Nothing in this build actually needs it: the NAM static library below is
-# compiled here from NAM_SRC precisely to keep the submodule pristine, and the
-# include paths and NAM_ENABLE_A2_FAST definition it would set are directory
-# scoped (they never reached this target anyway; both are set explicitly
-# below). The only things it contributes are the submodule's own dev tools,
-# which are excluded from the default build a few lines down. So skip it on
-# iOS and leave every other platform on the existing path.
-if (NOT T3K_IOS)
-    add_subdirectory(NeuralAmpModelerCore)
+# NeuralAmpModelerCore's own CMake project is deliberately not added here.
+# Nothing in this build needs it: the NAM static library below is compiled
+# from NAM_SRC to keep the submodule pristine, and the include paths and
+# NAM_ENABLE_A2_FAST definition that project sets are directory scoped, so
+# both are set explicitly below. Adding it would bring in only the
+# submodule's own dev tools (benchmarks, render, run_tests) and tie our
+# configure to a CMakeLists we don't control: it hard-fails with
+# "Unrecognized Platform!" on anything but Darwin, Linux and Windows, iOS
+# included.
+# To build those tools, configure the submodule on its own:
+#   cmake -S t3kj/NeuralAmpModelerCore -B build-nam-tools
+
+# With no CMAKE_BUILD_TYPE on a single-config generator, default the cache to
+# Debug, so a bare `cmake -B build -S .` gives a debug build.
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type (Release, Debug, RelWithDebInfo, MinSizeRel)" FORCE)
+    message(STATUS "No build type specified; defaulting to Debug")
 endif()
 
-# The NAM dev tools (benchmarks, render, run_tests) are only used by the
-# submodule's own CI; nothing in the plugin build needs them. They also don't
-# compile with MSVC (GCC/Clang-only flags, M_PI, POSIX dlfcn.h in run_tests),
-# and each one recompiles all NAM sources, wasting CI time. Keep them out of
-# the default build; build explicitly if needed: cmake --build build --target benchmodel
-foreach(_nam_tool tools loadmodel benchmodel render benchmodel_bufsize bench_a2_fast run_tests)
-    if(TARGET ${_nam_tool})
-        set_target_properties(${_nam_tool} PROPERTIES EXCLUDE_FROM_ALL TRUE)
-    endif()
-endforeach()
-
-# NAM static library - built here (not in submodule) to keep submodule pristine.
+# NAM static library, built here (not in the submodule) to keep the submodule
+# pristine.
 # Must be linked with -force_load/--whole-archive so the static
 # ConfigParserHelper registrations (WaveNet, LSTM, SlimmableContainer, ...)
 # are not stripped.
 set(NAM_SRC "${CMAKE_CURRENT_SOURCE_DIR}/NeuralAmpModelerCore/NAM")
+# A2 models run on the simd engine of nam-a2-engine: its two C files, its
+# NeuralAmpModelerCore adapter, and NamA2Engine.cpp, which registers it with
+# core. They are part of this library so that everything that links NAM (the
+# plugin, the tests) gets the same A2 implementation.
+set(NAM_A2_ENGINE "${CMAKE_CURRENT_SOURCE_DIR}/nam-a2-engine")
 add_library(NAM STATIC
     ${NAM_SRC}/activations.cpp
     ${NAM_SRC}/conv1d.cpp
@@ -134,17 +137,30 @@ add_library(NAM STATIC
     ${NAM_SRC}/convnet.cpp
     ${NAM_SRC}/dsp.cpp
     ${NAM_SRC}/get_dsp.cpp
+    ${NAM_SRC}/linear.cpp
     ${NAM_SRC}/lstm.cpp
+    ${NAM_SRC}/nam_file.cpp
     ${NAM_SRC}/ring_buffer.cpp
+    ${NAM_SRC}/sequential.cpp
+    ${NAM_SRC}/standard/a2/model.cpp
     ${NAM_SRC}/util.cpp
-    ${NAM_SRC}/wavenet/a2_fast.cpp
+    ${NAM_SRC}/wav.cpp
     ${NAM_SRC}/wavenet/model.cpp
     ${NAM_SRC}/wavenet/slimmable.cpp
+    ${NAM_A2_ENGINE}/engines/simd/a2lite/nam_a2lite.c
+    ${NAM_A2_ENGINE}/engines/simd/a2full/nam_a2full.c
+    ${NAM_A2_ENGINE}/adapters/nam-core/a2_engine_dsp.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/NamA2Engine.cpp
 )
 target_include_directories(NAM PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/NeuralAmpModelerCore
     ${CMAKE_CURRENT_SOURCE_DIR}/NeuralAmpModelerCore/Dependencies/eigen
     ${CMAKE_CURRENT_SOURCE_DIR}/NeuralAmpModelerCore/Dependencies/nlohmann
+)
+target_include_directories(NAM PRIVATE
+    ${NAM_A2_ENGINE}/engines/simd/a2lite
+    ${NAM_A2_ENGINE}/engines/simd/a2full
+    ${NAM_A2_ENGINE}/adapters/nam-core
 )
 target_compile_options(NAM PRIVATE -fPIC)
 # Hidden visibility, matching what JUCE sets on the plugin targets (NAM is a
@@ -164,7 +180,7 @@ set_target_properties(NAM PROPERTIES
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     target_compile_options(NAM PRIVATE -fno-gnu-unique)
 endif()
-# A2 full / A2 lite models use the hand-optimized path when config matches (see NeuralAmpModelerCore).
+# Core recognises A2-Lite and A2-Full models and hands them to the engine.
 target_compile_definitions(NAM PRIVATE NAM_ENABLE_A2_FAST)
 
 # macOS shows the icns verbatim (no system mask before Tahoe), so its artwork
@@ -318,9 +334,9 @@ if (T3K_IOS)
 
     # The 1024 App Store icon must carry no alpha channel: with one, App Store
     # Connect returns ITMS-90717 and the icon never appears in TestFlight.
-    # juceaide writes every icon RGBA no matter what the source is - its own
+    # juceaide writes every icon RGBA no matter what the source is (its own
     # opaque pass reallocates through the native image type, which is 32-bit
-    # ARGB on macOS - so the channel is dropped here, after juce_add_plugin
+    # ARGB on macOS), so the channel is dropped here, after juce_add_plugin
     # generated the icon set and before actool compiles it into Assets.car.
     # The pixels are already opaque; only the channel goes.
     #
@@ -374,6 +390,8 @@ target_sources(${PROJECT_NAME}
         include/BlockSpectrum.h
         src/BlockSpectrum.cpp
         include/ChainBlock.h
+        include/ContentHash.h
+        src/ContentHash.cpp
         include/ChainHistory.h
         include/ImageDeck.h
         include/Spread.h
@@ -387,6 +405,7 @@ target_sources(${PROJECT_NAME}
         include/PresetFile.h
         src/PresetFile.cpp
         include/PresetManager.h
+        src/PresetBackup.cpp
         src/PresetManager.cpp
         include/Processor.h
         src/Processor.cpp
@@ -395,7 +414,6 @@ target_sources(${PROJECT_NAME}
         src/ProcessorChain.cpp
         src/ProcessorHistory.cpp
         src/ProcessorPresets.cpp
-        src/ProcessorScenes.cpp
         src/ProcessorState.cpp
         src/ProcessorModelLoader.cpp
         include/ChainDomain.h
@@ -496,6 +514,8 @@ target_include_directories(${PROJECT_NAME}
         ${CMAKE_CURRENT_SOURCE_DIR}/NeuralAmpModelerCore/Dependencies/nlohmann
         ${CMAKE_CURRENT_SOURCE_DIR}/AudioDSPTools
         ${CMAKE_CURRENT_SOURCE_DIR}/AudioDSPTools/dsp/ResamplingContainer/Dependencies
+        # T3KJ: Hush, the de-noiser shared with dJONt, Parabola and Hush.
+        ${CMAKE_CURRENT_SOURCE_DIR}/../shared
 )
 
 # The define also gates the is_a2_shape declaration, which the plugin uses to
@@ -541,6 +561,9 @@ target_link_libraries(${PROJECT_NAME}
 
 # Ensure NAM is built before plugin (force_load path requires lib to exist)
 add_dependencies(${PROJECT_NAME} NAM)
+# and relinked after it: an archive named in a flag isn't a link dependency,
+# so a change to NAM alone would leave the old binaries in place.
+set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS $<TARGET_FILE:NAM>)
 
 # No browser engine anywhere in the plugin: the UI is drawn by JUCE, so
 # juce_gui_extra's WebBrowserComponent (and its WebKitGTK / WebView2 runtime
@@ -586,7 +609,7 @@ endif()
 # than one backend exists). JUCE's ALSA backend opens the selected card
 # directly and exclusively: picking a USB interface's raw device steals the
 # whole card from PipeWire/PulseAudio, killing its other channels for every
-# other app until the audio server recovers (issue #125 - a Scarlett Solo's
+# other app until the audio server recovers (issue #125: a Scarlett Solo's
 # mic dying system-wide while the app holds the guitar channel). The JACK
 # backend connects as a client instead, so on any PipeWire system
 # (pipewire-jack) or real JACK server the interface stays shared. libjack is
@@ -660,5 +683,10 @@ if (NOT HEADLESS AND BUILD_CLAP)
         CLAP_FEATURES audio-effect distortion)
 endif()
 
-# Visual Studio Only
-source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR}/..) 
+# Visual Studio Only. This covers generated sources too, and those are only
+# under the repo when the build dir is.
+cmake_path(SET _repo NORMALIZE "${CMAKE_CURRENT_SOURCE_DIR}/..")
+cmake_path(IS_PREFIX _repo "${CMAKE_BINARY_DIR}" _build_in_repo)
+if(_build_in_repo)
+    source_group(TREE ${_repo})
+endif()

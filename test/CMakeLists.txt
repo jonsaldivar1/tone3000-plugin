@@ -21,34 +21,46 @@ add_test(NAME EqPinchTests COMMAND EqPinchTests)
 juce_add_console_app(DspTests PRODUCT_NAME "DspTests")
 
 target_sources(DspTests PRIVATE
+    src/chain_snapshot_migration_tests.cpp
+    src/audition_tests.cpp
     src/auto_offset_tests.cpp
     src/branch_tests.cpp
     src/clipboard_tests.cpp
+    src/content_hash_tests.cpp
     src/dsp_tests.cpp
     src/dual_mono_tests.cpp
     src/duplicate_tests.cpp
     src/eq_chain_rate_tests.cpp
     src/eq_post_routing_tests.cpp
     src/factory_preset_tests.cpp
+    src/gapless_preset_tests.cpp
     src/gate_tests.cpp
     src/host_program_tests.cpp
     src/ir_block_size_tests.cpp
     src/ir_classification_tests.cpp
+    src/ir_stereo_tests.cpp
     src/ir_temp_file_tests.cpp
     src/local_load_tests.cpp
+    src/model_url_auth_tests.cpp
+    src/merge_mixer_tests.cpp
+    src/merge_tests.cpp
     src/midi_map_tests.cpp
     src/multicore_tests.cpp
+    src/nam_block_size_tests.cpp
+    src/nam_normalize_tests.cpp
+    src/nam_a2_engine_tests.cpp
     src/outgain_tests.cpp
     src/padless_wav_tests.cpp
     src/pitch_shift_tests.cpp
     src/preset_tests.cpp
+    src/preset_backup_tests.cpp
     src/processor_tests.cpp
-    src/scene_tests.cpp
-    src/split_strip_tests.cpp
+    src/spread_pre_tests.cpp
     src/spread_tests.cpp
     src/state_cache_tests.cpp
     src/swap_fade_tests.cpp
     src/tone_refresh_tests.cpp
+    src/tuner_mute_tests.cpp
     src/tuner_tests.cpp
     src/worker_pool_tests.cpp
     # Compiled straight from the plugin tree so the tests exercise the real
@@ -58,17 +70,18 @@ target_sources(DspTests PRIVATE
     ../t3kj/src/AutoOffset.cpp
     ../t3kj/src/BlockEq.cpp
     ../t3kj/src/BlockSpectrum.cpp
+    ../t3kj/src/ContentHash.cpp
     ../t3kj/src/LegacyParamIds.cpp
     ../t3kj/src/MidiMapper.cpp
     ../t3kj/src/NamEngine.cpp
     ../t3kj/src/PresetFile.cpp
+    ../t3kj/src/PresetBackup.cpp
     ../t3kj/src/PresetManager.cpp
     ../t3kj/src/Processor.cpp
     ../t3kj/src/ProcessorChain.cpp
     ../t3kj/src/ProcessorHistory.cpp
     ../t3kj/src/ProcessorModelLoader.cpp
     ../t3kj/src/ProcessorPresets.cpp
-    ../t3kj/src/ProcessorScenes.cpp
     ../t3kj/src/ProcessorState.cpp
     ../t3kj/src/Spread.cpp
     # Processor.cpp's constructor calls StandaloneStateAutosave::install().
@@ -136,6 +149,12 @@ target_link_libraries(DspTests
 )
 
 add_dependencies(DspTests NAM)
+# Relink when NAM changes (see t3kj/CMakeLists.txt).
+set_property(TARGET DspTests APPEND PROPERTY LINK_DEPENDS $<TARGET_FILE:NAM>)
 
 include(GoogleTest)
-gtest_discover_tests(DspTests)
+# Discovery runs the binary once at build time to list its tests. The x86_64
+# slice of a macOS build runs under Rosetta, whose first launch translates
+# the whole binary while the rest of the build competes for the cores; that
+# takes about as long as CMake's default 5 s allowance.
+gtest_discover_tests(DspTests DISCOVERY_TIMEOUT 60)

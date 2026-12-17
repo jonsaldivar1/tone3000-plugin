@@ -2,14 +2,15 @@
 // that work in every build: Show Info Bar, Show Gate / Show Pitch Shift
 // (which of the two the faceplate shows), NAM A2 size default, the per-block
 // size / normalization controls, calibration (with its dBu field),
-// oversampling (with its rate), multi-core, MIDI Mapping, Presets (open the
-// user presets folder), diagnostics, and the version / update footer.
+// oversampling (with its rate), multi-core, MIDI Mapping, Presets (export /
+// import the user presets, open their folder), diagnostics, the signed-in
+// account's links (AccountSection), and the version / update footer.
 #pragma once
 
 #include <memory>
 
+#include "AccountSection.h"
 #include "MidiMapSection.h"
-#include "core/Skin.h"
 #include "core/DelayedCall.h"
 #include "services/ParamBinding.h"
 #include "services/Services.h"
@@ -43,28 +44,21 @@ private:
   void rememberMachineDefault(const ParamBinding& param);
   void setAndRemember(ParamBinding& param, float normalised);
   void showLogStatus(const juce::String& status);
+  void exportPresets();
+  void importPresets();
+  void setPresetTransferBusy(bool busy);
+  juce::Component* chooserParent();
 
   Services& services_;
+
+  // Sections of several rows, each a named group (period / comma stop at
+  // each): the page still lays their rows out itself.
+  FormGroup display_{"Display"}, models_{"NAM models"}, processing_{"Audio processing"};
 
   ToggleRow infoBar_;
   // View-only toggles for the faceplate's gate / pitch groups; the
   // Faceplate shows a powered effect regardless.
   ToggleRow showGate_, showPitch_;
-  // Fork (fit-to-window): the chain view reads the same key.
-  ToggleRow fitChain_;
-  // Fork (T3KJ): gear / product captions under the chain tiles.
-  ToggleRow blockLabels_;
-  ToggleRow sceneBar_;  // Fork (T3KJ)
-  // Fork (T3KJ): + / swap open My Gear before the TONE3000 search.
-  ToggleRow myGearFirst_;
-  // Fork (T3KJ): the skin (core/Skin.h), machine-wide.
-  FieldRow skin_;
-  RadioOption skinStock_, skinZenith_, skinTidal_, skinInferno_, skinIronwave_, skinHologram_, skinGilded_;
-  std::vector<std::pair<RadioOption*, skin::Id>> skinOptions() {
-    return {{&skinStock_, skin::Id::stock},       {&skinZenith_, skin::Id::zenith},     {&skinTidal_, skin::Id::tidal},
-            {&skinInferno_, skin::Id::inferno},   {&skinIronwave_, skin::Id::ironwave}, {&skinHologram_, skin::Id::hologram},
-            {&skinGilded_, skin::Id::gilded}};
-  }
   FieldRow namSize_;
   RadioOption lite_, full_;
   ToggleRow blockSize_;
@@ -89,12 +83,18 @@ private:
   FieldRow presets_;
   FormButton openPresets_;
   FormBox openPresetsBox_;
+  FormButton exportPresets_, importPresets_;
+  FormBox exportPresetsBox_, importPresetsBox_;
+  std::unique_ptr<juce::FileChooser> presetChooser_;
+  bool presetTransferBusy_{false};
 
   FieldRow diagnostics_;
   FormButton copyLogs_, revealLogs_;
   FormBox copyLogsBox_, revealLogsBox_;
   Paragraph logStatus_;
   DelayedCall logStatusClear_;
+
+  AccountSection account_;
 
   FormStack footer_;
   FormButton update_;

@@ -1,5 +1,7 @@
 #include "HintBar.h"
 
+#include "widgets/Accessible.h"
+
 #include "core/Design.h"
 #include "core/Fonts.h"
 #include "core/Help.h"
@@ -39,6 +41,15 @@ void HintBar::CpuReadout::paint(juce::Graphics& g) {
               font, theme::kMuted);
 }
 
+std::unique_ptr<juce::AccessibilityHandler> HintBar::CpuReadout::createAccessibilityHandler() {
+  a11y::Spec spec;
+  spec.role = juce::AccessibilityRole::staticText;
+  spec.value = [this] { return juce::String(juce::roundToInt(meters_.cpuPercent())) + " percent"; };
+  spec.title = a11y::fixed("CPU");
+  spec.help = [this] { return help::spokenHelp("CPU", getHelpText()); };
+  return a11y::handler(*this, std::move(spec));
+}
+
 // Bar
 HintBar::HintBar(Services& services) : services_(services), cpu_(services.meters) {
   addAndMakeVisible(cpu_);
@@ -52,7 +63,7 @@ HintBar::HintBar(Services& services) : services_(services), cpu_(services.meters
 HintBar::~HintBar() { services_.hints.removeListener(this); }
 
 void HintBar::paint(juce::Graphics& g) {
-  g.fillAll(theme::kBackground);
+  g.fillAll(theme::kBlack);
   paint::hairlineH(g, 0, static_cast<float>(getWidth()), 0, theme::kBorder);
   auto area = getLocalBounds().reduced(kPadX, 0);
   area.setRight(cpu_.getX() - kGap);

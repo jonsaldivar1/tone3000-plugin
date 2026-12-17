@@ -1,6 +1,6 @@
 // Gesture base for the gallery's tiles (the useTileMenu / useSortable /
 // file-drop wiring of GalleryBlock.tsx): a primary click opens, a
-// right-click (or a held touch on coarse-pointer devices) opens the tile's
+// right-click (or a held touch) opens the tile's
 // action sheet, travel past the drag distance hands the tile to the lane's
 // drag host, and an OS file drag arms the tile as a drop target.
 #pragma once
@@ -13,6 +13,7 @@
 
 #include "core/DelayedCall.h"
 #include "services/Services.h"
+#include "widgets/Accessible.h"
 #include "widgets/ContextMenu.h"
 
 namespace t3k::ui {
@@ -27,12 +28,12 @@ public:
   virtual void tileDragStart(GalleryTile& tile, const juce::MouseEvent& e) = 0;
   virtual void tileDragMove(const juce::MouseEvent& e) = 0;
   virtual void tileDragEnd(const juce::MouseEvent& e) = 0;
-  // Space/Enter picks up or drops; arrows move; Escape cancels. Returns
+  // Space picks up; Space/Enter drops; arrows move; Escape cancels. Returns
   // whether the key was consumed.
   virtual bool tileKey(GalleryTile& tile, const juce::KeyPress& key) = 0;
 };
 
-class GalleryTile : public juce::Component, public juce::FileDragAndDropTarget {
+class GalleryTile : public juce::Component, public juce::FileDragAndDropTarget, public a11y::ContextMenuTarget {
 public:
   GalleryTile(Services& services, std::string blockId, int size);
   ~GalleryTile() override;
@@ -50,8 +51,10 @@ public:
   void mouseDrag(const juce::MouseEvent& e) override;
   void mouseUp(const juce::MouseEvent& e) override;
   bool keyPressed(const juce::KeyPress& key) override;
+  // Shift+F10 on the focused tile: the action sheet (not mid-move).
+  void keyboardContextMenu() override;
   // A button to screen readers: press opens, show-menu opens the action
-  // sheet. The subclass names it with setTitle().
+  // sheet. The subclass names it with setTitle(); ChainView describes it.
   std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
 
   bool isInterestedInFileDrag(const juce::StringArray&) override { return true; }
@@ -70,9 +73,6 @@ protected:
   bool dropArmed() const { return dropArmed_; }
   bool menuOpen() const { return menu_ != nullptr && menu_->isOpen(); }
   Services& services() { return services_; }
-  // Fork (T3KJ): where the last context menu opened (a follow-up panel, the
-  // footswitch picker, opens in the same spot).
-  juce::Point<int> lastMenuPoint() const { return menuPoint_; }
 
 private:
   static constexpr int kLongPressMs = 500;
@@ -104,7 +104,6 @@ private:
   juce::int64 menuDismissedMs_ = 0;
   DelayedCall hold_;
   std::unique_ptr<ContextMenu> menu_;
-  juce::Point<int> menuPoint_;  // Fork (T3KJ)
 };
 
 }  // namespace t3k::ui

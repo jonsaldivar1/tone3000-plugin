@@ -6,8 +6,6 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
-#include <optional>
-
 #include "GalleryTile.h"
 #include "core/AlphaTween.h"
 #include "model/ChainState.h"
@@ -17,11 +15,10 @@
 #include "widgets/LoadingDots.h"
 #include "widgets/RetryLoadBadge.h"
 #include "widgets/ToneImage.h"
-#include "widgets/FootswitchPicker.h"
 
 namespace t3k::ui {
 
-class ToneTile : public GalleryTile, private Pointer::Listener, private juce::ChangeListener {
+class ToneTile : public GalleryTile, private Pointer::Listener, private ToneIdentity::Listener {
 public:
   static constexpr int kChromeHeight = 32;
   static constexpr int kChromePad = 4;
@@ -34,9 +31,7 @@ public:
 
   // A fresh snapshot of the same block (resync).
   void setBlock(const ChainItem& block);
-  // Fork (T3KJ): the scene bar is hovering a scene that would turn this
-  // block on (true) or off (false); nullopt = no preview.
-  void setScenePreview(std::optional<bool> turnsOn);
+  // The block as shown (ToneIdentity).
   const ChainItem& block() const { return block_; }
 
   std::function<void(const std::string& blockId)> onOpen;
@@ -54,10 +49,6 @@ protected:
   void travellingChanged(bool travelling) override;
 
 private:
-  // Fork (T3KJ): custom art changed somewhere (ToneArt); re-resolve ours.
-  void changeListenerCallback(juce::ChangeBroadcaster*) override;
-  void refreshArt();
-
   // Reveals the action strip while the pointer is anywhere over the tile
   // (CSS :hover on the face; pinned while travelling, and whenever the
   // pointer is a finger, which can't hover: Services::pointer).
@@ -78,6 +69,7 @@ private:
   void pointerMoved(const juce::MouseEvent& e, bool leaving);
   void setHovered(bool hovered);
   void pointerChanged() override { setHovered(hovered_); }
+  void toneIdentityChanged() override;
   void syncState();
   void togglePower();
 
@@ -104,10 +96,6 @@ private:
   juce::Component ledSlot_;
   BlockLed led_;
   HoverWatcher hover_{*this};
-  // Fork (T3KJ): footswitch picker and scene preview.
-  std::unique_ptr<FootswitchPicker> picker_;
-  std::optional<bool> scenePreview_;
-  void openFootswitchPicker();
 };
 
 }  // namespace t3k::ui
