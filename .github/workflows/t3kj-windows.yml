@@ -1,7 +1,7 @@
-# T3KJ (fork of TONE3000): Windows build + nightly upstream sync.
+# T3KJ (fork of TONE3000): Windows build + upstream sync on demand.
 #
 # - push to main      -> build the Windows installer
-# - nightly / manual  -> merge tone-3000/tone3000-plugin main into this
+# - manual (Run workflow) -> merge tone-3000/tone3000-plugin main into this
 #                        fork's main; if anything new came in (or run by
 #                        hand), build. A merge conflict fails the run (GitHub
 #                        emails the repo owner) and nothing is pushed.
@@ -23,8 +23,6 @@ on:
       - "djont/**"
       - ".github/workflows/djont-windows.yml"
   workflow_dispatch:
-  schedule:
-    - cron: "17 11 * * *"   # daily, 4:17 AM Pacific (11:17 UTC)
 
 permissions:
   contents: write
